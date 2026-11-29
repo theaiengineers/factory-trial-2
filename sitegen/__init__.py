@@ -22,7 +22,7 @@ def row(day: dict) -> str:
 def page(data: dict, version: str = "") -> str:
     rows = "\n".join(row(d) for d in data["days"])
     total = sum(hours_open(d) for d in data["days"])
-    return (f"<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>{html.escape(data['shop'])}: opening hours</title></head>\n"
+    return (f"<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>{html.escape(data['shop'])}: opening hours</title></head>\n"
             f"<body>\n<h1>{html.escape(data['shop'])}</h1>\n<table>\n{rows}\n</table>\n<p>Open {total:g} hours a week.</p>\n"
             f"<!-- version: {html.escape(version)} -->\n</body></html>\n")
 
