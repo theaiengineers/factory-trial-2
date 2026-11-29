@@ -31,6 +31,10 @@ if ! printf '%s' "$before" | grep -Eq '^[0-9a-f]{40}$'; then
   echo "The undo did not finish: the release did not record which page it replaced."; exit 1
 fi
 
+if [ "$before" = "${FACTORY_RELEASE_HEAD:-}" ]; then
+  echo "The undo did not finish: the release recorded its own commit as the page it replaced (it was run twice), so what was there before is not known."; exit 1
+fi
+
 echo "Putting back the page built from $before."
 if ! gh workflow run undo-release.yml --repo "$repo" --ref main -f commit="$before"; then
   echo "The undo did not finish: the undo-release workflow could not be started."; exit 1
