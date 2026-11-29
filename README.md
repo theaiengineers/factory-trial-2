@@ -12,3 +12,5 @@ The page is meant to be published with GitHub Pages, from this repository (Pages
 Changes come in by pull request. The `tests` workflow runs the tests on every pull request.
 
 This is a throwaway project for trying things out. Nothing here matters to anyone.
+
+The hours are checked each week.
