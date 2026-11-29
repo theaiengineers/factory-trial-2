@@ -6,11 +6,12 @@
 #   anything else: could not tell (the page could not be fetched at all)
 #
 # Well means: the public page answers, shows every day of the week and the week's total, and says which commit it
-# was built from. When the watch (or the release) says which commit was released, in FACTORY_RELEASE_HEAD, the
-# page must be built from that commit. Run by hand with nothing set, any commit will do.
+# was built from.
 #
-# After the watch has undone a release it runs this once more, still naming the release it undid. The page then
-# shows the commit that was put back, so this answers "not well": the page is not that release. That is expected.
+# It does NOT ask whether the page is the release being watched. Whether a release has arrived is the release's
+# own last step. If this compared the page with FACTORY_RELEASE_HEAD it would answer "not well" for a healthy
+# page whenever a later release went out during the watch, and again after every undo (the page then shows the
+# commit that was put back): both happened, and the first raised a false alarm.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 
@@ -36,9 +37,5 @@ live=$(printf '%s\n' "$page" | bash "$here/release/version_of.sh")
 if [ -z "$live" ]; then
   echo "NOT WELL: the page does not say which commit it was built from."; exit 10
 fi
-if [ -n "${FACTORY_RELEASE_HEAD:-}" ] && [ "$live" != "$FACTORY_RELEASE_HEAD" ]; then
-  echo "NOT WELL: the page is built from $live, not from the release $FACTORY_RELEASE_HEAD."; exit 10
-fi
-
 echo "Well: the page shows every day and the total, built from $live."
 exit 0
