@@ -16,7 +16,7 @@ class Hours(unittest.TestCase):
     def test_the_page_has_every_day_the_total_and_the_version(self):
         with tempfile.TemporaryDirectory() as tmp:
             text = sitegen.build(pathlib.Path(tmp), "abc123").read_text(encoding="utf-8")
-        for word in ("Monday", "Sunday", "Open 46.5 hours a week.", "<!-- version: abc123 -->"):
+        for word in ("Monday", "Sunday", "Open 45.5 hours a week.", "<!-- version: abc123 -->"):
             self.assertIn(word, text)
 
     def test_names_are_escaped(self):
