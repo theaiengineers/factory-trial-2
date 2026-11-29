@@ -1,0 +1,32 @@
+# The factory file for this repository: tests, then an independent review.
+# What each key means: https://github.com/theaiengineers/factory/blob/main/spec/factory-file.md
+# How it was filled in: https://github.com/theaiengineers/factory/blob/main/docs/SETUP.md
+
+spec: factory/0.1
+factory: theaiengineers       # a name for the group of repositories run this way
+building: theaiengineers/factory-trial-2
+branch: main
+
+intake:
+  # The checks that must pass before a change can merge, by the exact names GitHub shows on a pull request.
+  # The gate does not enforce this list yet: the same names are required in the branch settings (SETUP.md, step 8).
+  - station: testing
+    uses: checks
+    require: [tests]
+
+  # The independent review. A change that touches only these paths needs no review.
+  - station: qa
+    uses: independent-review
+    standard: docs/REVIEW_STANDARD.md
+    skip_when_only: ["**/*.md"]
+    # Prose that is reviewed all the same, because it steers the work: the file agents read before they start.
+    never_skip: ["**/AGENTS.md"]
+
+# What needs extra care, and why. The `why` is shown to the reviewer.
+risk:
+  - area: workflows
+    why: decides what is tested, judged and published; a mistake lets an untested or unreviewed page reach the public, or stops every change merging
+    paths: [.github/workflows/**]
+  - area: publishing
+    why: puts the page in front of the public, checks it and puts the old one back; a mistake shows customers wrong opening hours or no page at all
+    paths: [scripts/**]
