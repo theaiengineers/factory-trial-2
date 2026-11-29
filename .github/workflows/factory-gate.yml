@@ -1,0 +1,30 @@
+# The factory's independent-review gate, at factory v0.20.0.
+#
+# This workflow only starts running once it is on the default branch. It never checks out or runs the code in a
+# pull request: it reads the list of changed files and the comments, and sets one status on the head commit.
+# The same full commit id appears in BOTH places below. Use a commit id, not a tag name: a tag can be moved,
+# a commit cannot.
+
+name: factory-gate
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  issue_comment:
+    types: [created, edited, deleted]
+
+permissions:
+  statuses: write
+  pull-requests: read
+  contents: read
+
+jobs:
+  gate:
+    uses: theaiengineers/factory/.github/workflows/review-gate.yml@7cd386856f86be6b607f8751ba3d69dddb911b1e
+    with:
+      factory_ref: 7cd386856f86be6b607f8751ba3d69dddb911b1e
+      # To try the gate beside a review rule you already enforce, give its status another name:
+      # context: independent-review-trial
+    # Only if you use the automatic reviewer (v0.3.0 or later): the key its records are signed with.
+    # secrets:
+    #   reviewer_key: ${{ secrets.FACTORY_REVIEWER_KEY }}
