@@ -1,7 +1,7 @@
 {"shop": "The Corner Shop, Mill Lane", "days": [
   {"day": "Monday", "open": "09:00", "close": "17:30"},
   {"day": "Tuesday", "open": "09:00", "close": "17:30"},
-  {"day": "Wednesday", "open": "09:00", "close": "13:00"},
+  {"day": "Midweek", "open": "09:00", "close": "13:00"},
   {"day": "Thursday", "open": "09:00", "close": "17:30"},
   {"day": "Friday", "open": "09:00", "close": "19:00"},
   {"day": "Saturday", "open": "10:00", "close": "16:00"},
