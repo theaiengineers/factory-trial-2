@@ -1,0 +1,97 @@
+name: release
+
+# Publishes the opening-hours page to GitHub Pages, when the factory's release gate says it may go.
+# From the factory's starter (docs/SETUP_RELEASE.md), at factory v0.20.0: the same full commit id everywhere,
+# never a tag or a branch name.
+#
+# The factory decides and records. It does not release anything: the `production` job is this repository's own.
+# There is one live environment, the public page, so there is no trial run before the gate.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Type "release" to release by hand'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  # THE FACTORY'S. Asks whether what has been merged since the last release may go out without a person.
+  gate:
+    permissions:
+      contents: read
+      issues: write
+      actions: read
+    uses: theaiengineers/factory/.github/workflows/release-gate.yml@7cd386856f86be6b607f8751ba3d69dddb911b1e
+    with:
+      factory_ref: 7cd386856f86be6b607f8751ba3d69dddb911b1e
+      line: pages          # the `id` of the line in factory.yml
+      typed: ${{ inputs.release }}
+
+  # YOURS. The release itself. It runs only when the gate has said go; keep the `if:` exactly as it is.
+  production:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: release-pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+      pages: write          # to publish to GitHub Pages
+      id-token: write       # GitHub Pages asks the run to prove which repository and branch it is
+    environment:
+      name: github-pages    # GitHub lets only `main` publish to it
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4. The commit this run is for
+        with:
+          persist-credentials: false
+      - name: Build the page, and note which page it takes the place of
+        run: bash scripts/release/build.sh . "$GITHUB_SHA" _site
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9   # v5.0.0
+        with:
+          path: _site
+          retention-days: 7   # the undo reads `replaced.txt` from this artifact
+      - name: Publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346   # v5.0.1
+      - name: See that the public page is this commit's, before calling it released
+        env:
+          FACTORY_RELEASE_HEAD: ${{ github.sha }}
+        run: |
+          for _ in $(seq 1 20); do
+            if bash scripts/live_check.sh; then exit 0; fi
+            sleep 15
+          done
+          echo "After five minutes the public page is still not this commit's page."
+          exit 1
+      # The factory, for the two steps below. Its own folder, so a folder of yours called `factory` cannot stand in.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        if: always()
+        with:
+          repository: theaiengineers/factory
+          ref: 7cd386856f86be6b607f8751ba3d69dddb911b1e
+          path: .factory
+          persist-credentials: false
+      - name: Install the factory's one dependency, by hash
+        if: always()
+        run: |
+          python3 -m pip install --require-hashes --only-binary :all: -r .factory/requirements.txt
+      - name: Close the waiting issue, if there is one
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PYTHONPATH: .factory
+        run: python3 -m factory.release released --line pages
+      - name: Say that it did not finish
+        if: failure() || cancelled()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PYTHONPATH: .factory
+        run: python3 -m factory.release failed --line pages

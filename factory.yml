@@ -30,3 +30,25 @@ risk:
   - area: publishing
     why: puts the page in front of the public, checks it and puts the old one back; a mistake shows customers wrong opening hours or no page at all
     paths: [scripts/**]
+
+# The one place this repository releases to: the public page on GitHub Pages.
+lines:
+  - id: pages
+    feeds: [sitegen/**, data/**]     # what the page is built from
+    workflow: release.yml
+    watch: release-watch.yml
+    stations:
+      - gate:
+          unattended: false          # every release waits for a person
+          hold_when:
+            - risk: high
+            - changed: [scripts/**]              # the release's scripts always wait for a person
+            - changed_release_path: true
+            - open_action: release-failed        # a release that did not finish holds the next
+            - open_action: watch-failed          # so does one the watch found unwell
+          # What the release runs, and the watch's two scripts. Every workflow holds a release as well,
+          # whatever is listed here: none is named under `not_in_release`, because the owner wants them all to wait.
+          release_path: [scripts/**]
+
+people:
+  action_needed: [edd-dawson]        # who is assigned, and so emailed, when the line stops

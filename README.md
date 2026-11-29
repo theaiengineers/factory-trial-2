@@ -7,7 +7,18 @@ A one-page website that shows a small shop's opening hours. `data/hours.json` ho
 
 ## Where it runs
 
-The page is meant to be published with GitHub Pages, from this repository (Pages is switched on, with "GitHub Actions" as its source). **Nothing publishes it yet**: so far the page has been built and looked at on a laptop. There is one environment, the public page, and no test copy.
+The page is published with GitHub Pages, from this repository, at https://theaiengineers.github.io/factory-trial-2/. There is one environment, the public page, and no test copy.
+
+## How it is released
+
+Releases are run by the factory line described in `factory.yml` (the line `pages`):
+
+- A merge to `main` starts the `release` workflow. The factory's release gate decides whether it may go out without a person. When it holds, it opens an issue titled "[ACTION NEEDED] Release of ... is waiting for a person".
+- **To release by hand:** Actions, the `release` workflow, "Run workflow" on `main`, and type `release`.
+- The release builds the page from the commit, publishes it, and ends green only when the public page shows that commit (`scripts/live_check.sh`).
+- For 30 minutes afterwards the `release-watch` workflow keeps asking `scripts/live_check.sh` whether the page is well. Two "not well" answers in a row and it runs `scripts/undo_release.sh`, which publishes again the page that was live before, and opens an issue.
+
+**What the undo puts back, and what it does not.** It puts back the page as it was built from the commit that was live before the release; a release changes nothing else. It does not change `main`: the change that went wrong is still there and would go out again, so revert or fix it before closing the issue. It cannot undo the very first release, because there was no page before it. To put an earlier page back by hand, run the `undo-release` workflow with that commit's full id.
 
 Changes come in by pull request. The `tests` workflow runs the tests on every pull request.
 

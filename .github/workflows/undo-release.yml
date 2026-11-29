@@ -1,0 +1,51 @@
+name: undo-release
+
+# Puts back the page built from an earlier commit. Started by scripts/undo_release.sh when the watch finds a
+# release has gone wrong; a person can start it too. It publishes without asking the release gate, so it
+# refuses any commit that is not already in the history of `main`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'The full id of the commit whose page to put back'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  put-back:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: release-pages          # the same group as the release: one at a time
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4. `main`, with its history
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the commit was released from main, and get its files
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          printf '%s' "$COMMIT" | grep -Eq '^[0-9a-f]{40}$' || { echo "Not a full commit id."; exit 1; }
+          git merge-base --is-ancestor "$COMMIT" HEAD || { echo "That commit is not in the history of main."; exit 1; }
+          git worktree add --detach "$RUNNER_TEMP/before" "$COMMIT"
+      - name: Build that commit's page
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: bash scripts/release/build.sh "$RUNNER_TEMP/before" "$COMMIT" _site
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9   # v5.0.0
+        with:
+          path: _site
+      - name: Publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346   # v5.0.1
