@@ -39,7 +39,7 @@ lines:
     watch: release-watch.yml
     stations:
       - gate:
-          unattended: false          # every release waits for a person
+          unattended: true           # a release goes out without a person unless a rule below holds it
           hold_when:
             - risk: high
             - changed: [scripts/**]              # the release's scripts always wait for a person
