@@ -61,12 +61,13 @@ jobs:
           retention-days: 7   # the undo reads `replaced.txt` from this artifact
       - name: Publish
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346   # v5.0.1
+      # Only "has this commit's page arrived?". Whether the page is WELL is the watch's question, not the release's:
+      # a release that ended red because the page was unwell would not be watched, and so would not be undone.
       - name: See that the public page is this commit's, before calling it released
-        env:
-          FACTORY_RELEASE_HEAD: ${{ github.sha }}
         run: |
           for _ in $(seq 1 20); do
-            if bash scripts/live_check.sh; then exit 0; fi
+            live=$(bash scripts/release/live_page.sh | bash scripts/release/version_of.sh)
+            if [ "$live" = "$GITHUB_SHA" ]; then echo "The public page is built from $live."; exit 0; fi
             sleep 15
           done
           echo "After five minutes the public page is still not this commit's page."

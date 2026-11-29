@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Is the live page well? Run by the watch after a release, and by the release itself before it ends.
+# Is the live page well? Run by the watch after a release.
 #
 #   exit 0    it is well
 #   exit 10   it is NOT well (two of these in a row and the watch undoes the release)
