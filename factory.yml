@@ -1,6 +1,6 @@
 # The factory file for this repository: tests, then an independent review.
-# What each key means: https://github.com/theaiengineers/factory/blob/main/spec/factory-file.md
-# How it was filled in: https://github.com/theaiengineers/factory/blob/main/docs/SETUP.md
+# What each key means: https://github.com/openfactoryfloor/factory/blob/main/spec/factory-file.md
+# How it was filled in: https://github.com/openfactoryfloor/factory/blob/main/docs/SETUP.md
 
 spec: factory/0.1
 factory: theaiengineers       # a name for the group of repositories run this way
