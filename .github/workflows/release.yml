@@ -27,7 +27,7 @@ jobs:
       contents: read
       issues: write
       actions: read
-    uses: theaiengineers/factory/.github/workflows/release-gate.yml@7cd386856f86be6b607f8751ba3d69dddb911b1e
+    uses: openfactoryfloor/factory-bridge/.github/workflows/release-gate.yml@7cd386856f86be6b607f8751ba3d69dddb911b1e
     with:
       factory_ref: 7cd386856f86be6b607f8751ba3d69dddb911b1e
       line: pages          # the `id` of the line in factory.yml
