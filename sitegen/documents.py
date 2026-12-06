@@ -7,6 +7,10 @@
 
 Every page ends with the same `<!-- version: ... -->` line as the home page, and links back to it. The home page
 itself is not changed here.
+
+It does not rely on the checker having run: every file name and every detail from a document is escaped where it
+is written, and a document whose file name fails the checker's rule stops the build (`refuse_unchecked_names`),
+because a page should never be published from a name nobody checked.
 """
 import html
 import pathlib
@@ -23,20 +27,40 @@ STYLE = ("body{font:1rem/1.6 system-ui,sans-serif;max-width:42rem;margin:0 auto;
          "code{background:#f3f3f3;padding:0 .2rem}.meta{color:#555}nav{margin:1rem 0}")
 
 
+class BuildRefused(Exception):
+    """The pages cannot be built safely; nothing should be published."""
+
+
+def refuse_unchecked_names(root: pathlib.Path):
+    """Raises BuildRefused, naming the file, when a policy or article has a file name the checker would refuse."""
+    for kind in doccheck.KINDS:
+        folder = pathlib.Path(root) / kind
+        for path in sorted(folder.glob("*.md")) if folder.is_dir() else ():
+            if not doccheck.FILE_NAME.match(path.name):
+                raise BuildRefused(
+                    f"Not building: {kind}/{path.name!r} is not a name a document may have (lower-case words "
+                    f"joined by hyphens, ending .md). Rename it, run `python3 -m doccheck`, then build again.")
+
+
+def e(value) -> str:
+    """Escaped for HTML text and for a quoted attribute."""
+    return html.escape(str(value), quote=True)
+
+
 def nice_date(value: str) -> str:
     day = doccheck.parse_date(value)
     return f"{day.day} {day:%B %Y}" if day else value
 
 
 def shell(title: str, heading: str, body: str, version: str, home: str, back: tuple = None) -> str:
-    links = [f'<a href="{home}">Home</a>']
+    links = [f'<a href="{e(home)}">Home</a>']
     if back:
-        links.append(f'<a href="{back[0]}">{html.escape(back[1])}</a>')
+        links.append(f'<a href="{e(back[0])}">{e(back[1])}</a>')
     nav = f"<nav>{' · '.join(links)}</nav>"
     return (f"<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
             f"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-            f"<title>{html.escape(title)}</title><style>{STYLE}</style></head>\n"
-            f"<body>\n{nav}\n<h1>{html.escape(heading)}</h1>\n{body}\n"
+            f"<title>{e(title)}</title><style>{STYLE}</style></head>\n"
+            f"<body>\n{nav}\n<h1>{e(heading)}</h1>\n{body}\n"
             f"<!-- version: {html.escape(version)} -->\n</body></html>\n")
 
 
@@ -57,20 +81,40 @@ def write(path: pathlib.Path, text: str):
     path.write_text(text, encoding="utf-8")
 
 
+def register_row(doc) -> str:
+    m, slug = doc.meta, doc.path.stem
+    return (f'<tr><td><a href="{e(slug)}/">{e(m.get("title", slug))}</a></td>'
+            f'<td>{e(m.get("owner", ""))}</td><td>{e(m.get("version", ""))}</td>'
+            f'<td>{e(nice_date(m.get("approved", "")))}</td><td>{e(nice_date(m.get("review_by", "")))}</td></tr>')
+
+
+def policy_details(doc) -> str:
+    m = doc.meta
+    return (f'<dl class="meta"><dt>Owner</dt><dd>{e(m.get("owner", ""))}</dd>'
+            f'<dt>Version</dt><dd>{e(m.get("version", ""))}</dd>'
+            f'<dt>Approved</dt><dd>{e(nice_date(m.get("approved", "")))}</dd>'
+            f'<dt>Review by</dt><dd>{e(nice_date(m.get("review_by", "")))}</dd></dl>')
+
+
+def article_item(doc) -> str:
+    m, slug = doc.meta, doc.path.stem
+    return (f'<li><a href="{e(slug)}/">{e(m.get("title", slug))}</a> '
+            f'<span class="meta">{e(nice_date(m.get("date", "")))}</span><br>{e(m.get("summary", ""))}</li>')
+
+
+def article_details(doc) -> str:
+    m = doc.meta
+    return (f'<p class="meta">By {e(m.get("author", ""))}, {e(nice_date(m.get("date", "")))}</p>\n'
+            f'<p><strong>{e(m.get("summary", ""))}</strong></p>')
+
+
 def build_policies(root: pathlib.Path, out: pathlib.Path, version: str):
     docs = sorted(doccheck.documents(root, "policies"), key=lambda d: d.meta.get("title", "").lower())
     rows = []
     for doc in docs:
         m, slug = doc.meta, doc.path.stem
-        rows.append(f'<tr><td><a href="{slug}/">{html.escape(m.get("title", slug))}</a></td>'
-                    f'<td>{html.escape(m.get("owner", ""))}</td><td>{html.escape(m.get("version", ""))}</td>'
-                    f'<td>{html.escape(nice_date(m.get("approved", "")))}</td>'
-                    f'<td>{html.escape(nice_date(m.get("review_by", "")))}</td></tr>')
-        details = (f'<dl class="meta"><dt>Owner</dt><dd>{html.escape(m.get("owner", ""))}</dd>'
-                   f'<dt>Version</dt><dd>{html.escape(m.get("version", ""))}</dd>'
-                   f'<dt>Approved</dt><dd>{html.escape(nice_date(m.get("approved", "")))}</dd>'
-                   f'<dt>Review by</dt><dd>{html.escape(nice_date(m.get("review_by", "")))}</dd></dl>')
-        body = details + "\n" + markdown.to_html(doc.body, resolver(root, doc.path))
+        rows.append(register_row(doc))
+        body = policy_details(doc) + "\n" + markdown.to_html(doc.body, resolver(root, doc.path))
         write(out / "policies" / slug / "index.html",
               shell(f"{m.get('title', slug)}: {ORG} policy", m.get("title", slug), body, version,
                     "../../", ("../", "All policies")))
@@ -86,13 +130,8 @@ def build_articles(root: pathlib.Path, out: pathlib.Path, version: str):
     items = []
     for doc in docs:
         m, slug = doc.meta, doc.path.stem
-        items.append(f'<li><a href="{slug}/">{html.escape(m.get("title", slug))}</a> '
-                     f'<span class="meta">{html.escape(nice_date(m.get("date", "")))}</span><br>'
-                     f'{html.escape(m.get("summary", ""))}</li>')
-        details = (f'<p class="meta">By {html.escape(m.get("author", ""))}, '
-                   f'{html.escape(nice_date(m.get("date", "")))}</p>\n'
-                   f'<p><strong>{html.escape(m.get("summary", ""))}</strong></p>')
-        body = details + "\n" + markdown.to_html(doc.body, resolver(root, doc.path))
+        items.append(article_item(doc))
+        body = article_details(doc) + "\n" + markdown.to_html(doc.body, resolver(root, doc.path))
         write(out / "articles" / slug / "index.html",
               shell(f"{m.get('title', slug)}: {ORG}", m.get("title", slug), body, version,
                     "../../", ("../", "All articles")))
@@ -101,5 +140,6 @@ def build_articles(root: pathlib.Path, out: pathlib.Path, version: str):
 
 
 def build(root: pathlib.Path, out: pathlib.Path, version: str = ""):
+    refuse_unchecked_names(root)
     build_policies(pathlib.Path(root), out, version)
     build_articles(pathlib.Path(root), out, version)

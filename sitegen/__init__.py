@@ -28,10 +28,11 @@ def page(data: dict, version: str = "") -> str:
 
 
 def build(out: pathlib.Path, version: str = "") -> pathlib.Path:
+    from . import documents
+    documents.refuse_unchecked_names(ROOT)   # before anything is written: a refused build publishes nothing
     data = json.loads((ROOT / "data" / "hours.json").read_text(encoding="utf-8"))
     out.mkdir(parents=True, exist_ok=True)
     target = out / "index.html"
     target.write_text(page(data, version), encoding="utf-8")
-    from . import documents
     documents.build(ROOT, out, version)
     return target

@@ -358,5 +358,77 @@ class Site(unittest.TestCase):
                     self.assertNotIn(".md", href)
 
 
+class TheGeneratorDoesNotTrustTheChecker(unittest.TestCase):
+    """The site generator must be safe on its own, whether or not `doccheck` has been run."""
+
+    def built(self, files):
+        with Folder() as f:
+            for relative, text in files.items():
+                f.write(relative, text)
+            with tempfile.TemporaryDirectory() as tmp:
+                out = pathlib.Path(tmp)
+                error = None
+                try:
+                    sitegen.documents.build(f.root, out, "v")
+                except sitegen.documents.BuildRefused as refused:
+                    error = str(refused)
+                pages = {p.relative_to(out).as_posix(): p.read_text(encoding="utf-8") for p in out.rglob("*")
+                         if p.is_file()}
+        return error, pages
+
+    def test_a_bad_file_name_stops_the_build_and_names_the_file(self):
+        for name in ('say-"hi".md', "a<b>.md", "x'y.md"):
+            for kind, text in (("policies", GOOD_POLICY), ("articles", GOOD_ARTICLE)):
+                with self.subTest(kind=kind, name=name):
+                    error, pages = self.built({f"{kind}/{name}": text})
+                    self.assertIsNotNone(error)
+                    self.assertIn(f"{kind}/{name!r}", error)
+                    self.assertEqual(pages, {})          # nothing at all was written
+                    stem = name[:-3]
+                    self.assertFalse(any(stem in text for text in pages.values()))
+
+    def test_the_whole_build_refuses_before_writing_the_home_page(self):
+        with Folder() as f:
+            f.write('policies/say-"hi".md', GOOD_POLICY)
+            original = sitegen.ROOT
+            sitegen.ROOT = f.root
+            try:
+                with tempfile.TemporaryDirectory() as tmp:
+                    with self.assertRaises(sitegen.documents.BuildRefused):
+                        sitegen.build(pathlib.Path(tmp), "v")
+                    self.assertEqual(list(pathlib.Path(tmp).iterdir()), [])
+            finally:
+                sitegen.ROOT = original
+
+    def test_names_are_escaped_where_they_are_written(self):
+        doc = doccheck.Document(pathlib.Path('policies/a"b<c>.md'), {"title": "T"}, [], 1, [])
+        for text in (sitegen.documents.register_row(doc), sitegen.documents.article_item(doc)):
+            self.assertIn('href="a&quot;b&lt;c&gt;/"', text)
+            self.assertNotIn('a"b', text)
+            self.assertNotIn("<c>", text)
+
+    def test_html_in_the_details_is_escaped_everywhere(self):
+        evil = '<script>x</script>"'
+        policy = (GOOD_POLICY.replace("title: Tidy desks", f"title: Tidy {evil}")
+                  .replace("owner: Head of Operations", f"owner: Head {evil}"))
+        article = (GOOD_ARTICLE.replace("title: A short note", f"title: Note {evil}")
+                   .replace("summary: A short note about nothing much.", f"summary: Sum {evil}")
+                   .replace("author: The Example Co team", f"author: Team {evil}"))
+        error, pages = self.built({"policies/tidy-desks.md": policy, "articles/a-short-note.md": article})
+        self.assertIsNone(error)
+        for page in ("policies/index.html", "policies/tidy-desks/index.html",
+                     "articles/index.html", "articles/a-short-note/index.html"):
+            with self.subTest(page=page):
+                self.assertNotIn("<script>", pages[page])
+                self.assertIn("&lt;script&gt;x&lt;/script&gt;&quot;", pages[page])
+        self.assertIn("Tidy &lt;script&gt;", pages["policies/index.html"])
+        self.assertIn("Head &lt;script&gt;", pages["policies/index.html"])
+        self.assertIn("Head &lt;script&gt;", pages["policies/tidy-desks/index.html"])
+        self.assertIn("Sum &lt;script&gt;", pages["articles/index.html"])
+        self.assertIn("Sum &lt;script&gt;", pages["articles/a-short-note/index.html"])
+        self.assertIn("Team &lt;script&gt;", pages["articles/a-short-note/index.html"])
+        self.assertIn("<title>Note &lt;script&gt;", pages["articles/a-short-note/index.html"])
+
+
 if __name__ == "__main__":
     unittest.main()
