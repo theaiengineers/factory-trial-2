@@ -1,11 +1,12 @@
 name: release
 
 # Publishes the opening-hours page to GitHub Pages, when the factory's release gate says it may go.
-# From the factory's starter (docs/SETUP_RELEASE.md), at factory v0.20.0: the same full commit id everywhere,
-# never a tag or a branch name.
+# From the factory's starter (docs/SETUP_RELEASE.md), at Open Factory Floor v0.92.4: the same full commit id
+# everywhere (five places here, and the one in release-watch.yml), never a tag or a branch name.
 #
 # The factory decides and records. It does not release anything: the `production` job is this repository's own.
-# There is one live environment, the public page, so there is no trial run before the gate.
+# There is one live environment, the public page, so there is no trial run before the gate. The watch afterwards
+# runs in a workflow of its own, release-watch.yml, which this workflow's last job, `start-watch`, starts.
 
 on:
   push:
@@ -27,9 +28,9 @@ jobs:
       contents: read
       issues: write
       actions: read
-    uses: openfactoryfloor/factory/.github/workflows/release-gate.yml@7cd386856f86be6b607f8751ba3d69dddb911b1e
+    uses: openfactoryfloor/factory/.github/workflows/release-gate.yml@d6613b454668d75c05bf5e52a732fdde45349330
     with:
-      factory_ref: 7cd386856f86be6b607f8751ba3d69dddb911b1e
+      factory_ref: d6613b454668d75c05bf5e52a732fdde45349330
       line: pages          # the `id` of the line in factory.yml
       typed: ${{ inputs.release }}
 
@@ -77,7 +78,7 @@ jobs:
         if: always()
         with:
           repository: openfactoryfloor/factory
-          ref: 7cd386856f86be6b607f8751ba3d69dddb911b1e
+          ref: d6613b454668d75c05bf5e52a732fdde45349330
           path: .factory
           persist-credentials: false
       - name: Install the factory's one dependency, by hash
@@ -96,3 +97,22 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           PYTHONPATH: .factory
         run: python3 -m factory.release failed --line pages
+
+  # THE FACTORY'S. Starts the watch (release-watch.yml) on this release, however the release was started (a merge
+  # or a person), and if it cannot, ends the run red and opens the issue that holds the line. Its job that starts
+  # workflows has `actions: write` and nothing else; the production job keeps its own permissions and starts nothing.
+  # Keep the `if:` exactly as it is. Without it, GitHub skips this job whenever ANY earlier job was skipped, even
+  # though production succeeded; a skipped job does not fail the run, so the release would count as done with
+  # nothing watching it. With it, the job runs whenever production succeeded.
+  start-watch:
+    needs: production
+    if: ${{ !cancelled() && needs.production.result == 'success' }}
+    permissions:
+      actions: write
+      contents: read
+      issues: write
+    uses: openfactoryfloor/factory/.github/workflows/release-watch-start.yml@d6613b454668d75c05bf5e52a732fdde45349330
+    with:
+      factory_ref: d6613b454668d75c05bf5e52a732fdde45349330
+      line: pages
+      watch: release-watch.yml      # the watch workflow's file name, as `watch:` names it in factory.yml
