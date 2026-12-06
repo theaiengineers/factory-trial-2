@@ -15,6 +15,15 @@ A reviewer who did not write the change. When agents do the work, the reviewer i
 
 A finding is blocking when the change would do harm, lose data, or not do what it claims. Anything else is a remark and does not block.
 
+## Reviewing a policy or an article
+
+The `tests` check already covers form: the details at the top, the required sections, links, the house style and leftover placeholders (`python3 -m doccheck`, described in the README). The reviewer covers meaning.
+
+- **A policy.** Check that it says one clear thing; that it does not contradict another policy in `policies/`; that the owner it names is a role that could really own it; and that a change of substance comes with a new `version` and a new `approved` date. A policy change is high risk: its release waits for a person.
+- **An article.** Open each listed source and check that every factual statement in the text is supported by one of them; check that the summary matches the text; and check that nothing in it could embarrass Example Co or mislead a reader. An article that passes goes out without a person.
+
+A statement the reviewer cannot support from a listed source is a blocking finding, because the change would not do what it claims: publish something true.
+
 ## The record
 
 The reviewer posts a comment on the pull request. Its first line is the marker, with the full 40-character head commit that was reviewed:

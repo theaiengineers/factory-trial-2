@@ -1,4 +1,4 @@
-"""Builds the opening-hours page."""
+"""Builds the opening-hours page, and the pages for the company's policies and articles."""
 import html
 import json
 import pathlib
@@ -32,4 +32,6 @@ def build(out: pathlib.Path, version: str = "") -> pathlib.Path:
     out.mkdir(parents=True, exist_ok=True)
     target = out / "index.html"
     target.write_text(page(data, version), encoding="utf-8")
+    from . import documents
+    documents.build(ROOT, out, version)
     return target
