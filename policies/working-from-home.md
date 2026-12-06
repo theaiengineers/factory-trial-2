@@ -1,9 +1,9 @@
 ---
 title: Working from home
 owner: Head of People
-version: 1.0
-approved: 2026-11-02
-review_by: 2027-11-01
+version: 1.1
+approved: 2026-12-06
+review_by: 2027-12-05
 ---
 
 ## Purpose
@@ -21,6 +21,7 @@ It covers staff whose work does not need them in the shop or the stockroom, such
 - Work somewhere private enough that customers' and colleagues' details cannot be seen or overheard.
 - Use company equipment as the [acceptable use policy](acceptable-use-of-company-equipment.md) describes, and sign in as the [passwords and sign-in policy](passwords-and-sign-in.md) describes.
 - Do not print customer or staff records at home.
+- Do not use shared or public wifi, such as in a café or on a train, for company work. Use your home connection or the hotspot on your company phone.
 - Tell your line manager if your home set-up is uncomfortable or unsafe, so it can be put right.
 
 ## Responsibilities
