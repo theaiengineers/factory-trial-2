@@ -20,7 +20,8 @@ intake:
     standard: docs/REVIEW_STANDARD.md
     skip_when_only: ["**/*.md"]
     # Prose that is reviewed all the same, because it steers the work: the file agents read before they start.
-    never_skip: ["**/AGENTS.md"]
+    # The policies, articles and house style are Markdown too, but here they are the product, so they are always reviewed.
+    never_skip: ["**/AGENTS.md", "policies/**", "articles/**", "style/**"]
 
 # What needs extra care, and why. The `why` is shown to the reviewer.
 risk:
@@ -30,11 +31,14 @@ risk:
   - area: publishing
     why: puts the page in front of the public, checks it and puts the old one back; a mistake shows customers wrong opening hours or no page at all
     paths: [scripts/**]
+  - area: policies
+    why: a published policy is what staff are held to; a mistake publishes a rule nobody approved, or drops one that protects people
+    paths: [policies/**]
 
 # The one place this repository releases to: the public page on GitHub Pages.
 lines:
   - id: pages
-    feeds: [sitegen/**, data/**]     # what the page is built from
+    feeds: [sitegen/**, data/**, policies/**, articles/**, doccheck/**]     # what the pages are built from (sitegen reads documents with doccheck)
     workflow: release.yml
     watch: release-watch.yml
     stations:

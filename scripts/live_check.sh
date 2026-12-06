@@ -6,7 +6,8 @@
 #   anything else: could not tell (the page could not be fetched at all)
 #
 # Well means: the public page answers, shows every day of the week and the week's total, and says which commit it
-# was built from.
+# was built from; and the policy register (policies/) and the list of articles (articles/) answer, each shows its
+# heading, and each says which commit it was built from.
 #
 # It does NOT ask whether the page is the release being watched. Whether a release has arrived is the release's
 # own last step. If this compared the page with FACTORY_RELEASE_HEAD it would answer "not well" for a healthy
@@ -37,5 +38,23 @@ live=$(printf '%s\n' "$page" | bash "$here/release/version_of.sh")
 if [ -z "$live" ]; then
   echo "NOT WELL: the page does not say which commit it was built from."; exit 10
 fi
-echo "Well: the page shows every day and the total, built from $live."
+
+for section in policies:Policies articles:Articles; do
+  path=${section%%:*}/ heading=${section#*:}
+  sub=$(bash "$here/release/live_page.sh" "$path")
+  case $? in
+    0) ;;
+    4) echo "NOT WELL: there is no $path page at the public address (404)."; exit 10 ;;
+    *) echo "Could not tell: the $path page could not be fetched."; exit 3 ;;
+  esac
+  case "$sub" in
+    *"<h1>$heading</h1>"*) ;;
+    *) echo "NOT WELL: the $path page does not show its heading, $heading."; exit 10 ;;
+  esac
+  if [ -z "$(printf '%s\n' "$sub" | bash "$here/release/version_of.sh")" ]; then
+    echo "NOT WELL: the $path page does not say which commit it was built from."; exit 10
+  fi
+done
+
+echo "Well: the page shows every day and the total, built from $live; the policies and articles pages answer."
 exit 0

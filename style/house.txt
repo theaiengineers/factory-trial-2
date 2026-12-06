@@ -1,0 +1,55 @@
+# Example Co house style for articles. Read by `python3 -m doccheck`; change it here, no code to touch.
+#
+# One rule per line:
+#   avoid: <phrase>              a word or phrase not to use
+#   <misspelling> -> <correction>
+# Matching ignores case, matches whole words and phrases only, and skips `code` and link addresses.
+# Lines starting with # are notes like this one; blank lines are ignored.
+
+# Phrases not to use
+avoid: click here
+avoid: leverage
+avoid: world-class
+avoid: going forward
+avoid: best-in-class
+avoid: synergy
+avoid: cutting-edge
+avoid: game-changer
+avoid: reach out
+avoid: at the end of the day
+
+# Common misspellings
+accomodate -> accommodate
+acheive -> achieve
+adress -> address
+begining -> beginning
+beleive -> believe
+calender -> calendar
+commited -> committed
+definately -> definitely
+embarass -> embarrass
+enviroment -> environment
+existance -> existence
+foriegn -> foreign
+goverment -> government
+guage -> gauge
+independant -> independent
+liason -> liaison
+millenium -> millennium
+neccessary -> necessary
+noticable -> noticeable
+occassion -> occasion
+occured -> occurred
+occurence -> occurrence
+persue -> pursue
+posession -> possession
+publically -> publicly
+recieve -> receive
+recomend -> recommend
+refered -> referred
+seperate -> separate
+succesful -> successful
+tommorow -> tomorrow
+truely -> truly
+untill -> until
+wierd -> weird
